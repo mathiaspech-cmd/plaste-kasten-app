@@ -1,0 +1,44 @@
+
+name: Build Plaste Kasten iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Quellcode herunterladen
+        uses: actions/checkout@v4
+
+      - name: iPhone-App kompilieren
+        run: |
+          cd PlasteKasten_iOS
+          xcodebuild \
+            -project PlasteKasten.xcodeproj \
+            -scheme PlasteKasten \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: IPA-Datei erstellen
+        run: |
+          cd PlasteKasten_iOS
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/PlasteKasten.app build/Payload/
+          cd build
+          zip -r PlasteKasten-unsigned.ipa Payload
+
+      - name: IPA zum Herunterladen bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Plaste-Kasten-IPA
+          path: PlasteKasten_iOS/build/PlasteKasten-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
